@@ -1,0 +1,217 @@
+{
+  "name": "Customer Lead Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Request a Free Quote",
+        "formDescription": "Fill out your details and our team will contact you.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Customer name ",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email address",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Service Required",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Budget(CAD)",
+              "fieldType": "number"
+            },
+            {
+              "fieldLabel": "Message",
+              "fieldType": "textarea"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.8,
+      "position": [
+        0,
+        0
+      ],
+      "id": "34f27b49-deba-4498-a3af-e1eee15ea9c5",
+      "name": "On form submission",
+      "webhookId": "c47b9b70-9a6d-4ab8-a44b-bf1cda42fb1f"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Customer name": "={{ $json['Customer name '] }}",
+            "Email address": "={{ $json['Email address'] }}",
+            "Service Required": "={{ $json['Service Required'] }}",
+            "Budget(CAD)": "={{ $json['Budget(CAD)'] }}",
+            "Message": "={{ $json.Message }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Customer name",
+              "displayName": "Customer name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email address",
+              "displayName": "Email address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Service Required",
+              "displayName": "Service Required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget(CAD)",
+              "displayName": "Budget(CAD)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        224,
+        0
+      ],
+      "id": "53285b77-bd92-4fc2-89f2-9b6dbb829bbf",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').first().json[\"Email address\"] }}",
+        "subject": "=Thank you for your inquiry, {{ $json['Customer name'] }}!",
+        "emailType": "text",
+        "message": "=Hi {{ $json['Customer name'] }},\n\nThank you for contacting us!\n\nWe have successfully received your inquiry.\n\nService: {{ $json['Service Required'] }}\nBudget: {{ $json['Budget(CAD)'] }} CAD\n\nOur team will review your requirements and contact you shortly.\n\nBest regards,\nCustomer Support Team",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        464,
+        -112
+      ],
+      "id": "087d5ceb-5890-4d66-9f21-234040140d06",
+      "name": "Customer Confirmation",
+      "webhookId": "997061d1-70ea-4e6b-b97f-79a2541fce44"
+    },
+    {
+      "parameters": {
+        "sendTo": "owner@example.com",
+        "subject": "=New Customer Lead - {{ $json['Customer name'] }}",
+        "emailType": "text",
+        "message": "=Hello,  A new customer has submitted an inquiry. \nCustomer: {{ $json['Customer name'] }}\nEmail: {{ $json['Email address'] }}\nService: {{ $json['Service Required'] }} \nBudget: {{ $json['Budget(CAD)'] }} CAD\nMessage: {{ $json['Message'] }}  \nPlease contact this customer as soon as possible.  \nAutomated Lead Management System",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        176
+      ],
+      "id": "da65dc59-b2fb-495a-b100-e40c32e2b393",
+      "name": "Owner notification",
+      "webhookId": "9e22ec4e-0d82-4367-b91a-6e3f02df1b32"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Owner notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Customer Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Confirmation": {
+      "main": [
+        []
+      ]
+    },
+    "Owner notification": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
