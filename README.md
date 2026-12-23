@@ -71,3 +71,21 @@ Developed by Madhav Bhardwaj.
 Interested in business process automation, workflow integration, and developing practical solutions for small businesses.
 
 Available for inquiries about customized business automation projects through GitHub.
+## Project Demonstration
+
+## Project Demonstration
+
+### 1. Automation Workflow
+![Workflow](screenshots/workflow.png)
+
+### 2. Customer Inquiry Form
+![Customer Form](screenshots/form.png)
+
+### 3. Automated Customer Database
+![Google Sheets](screenshots/Customer_lead_sheet.png)
+
+### 4. Customer Confirmation Email
+![Customer Confirmation](screenshots/confirmation%20email.png)
+
+### 5. Business Owner Notification
+![Owner Notification](screenshots/lead%20email%20.png)
