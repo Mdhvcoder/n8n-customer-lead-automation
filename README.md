@@ -1,91 +1,65 @@
-# Automated Customer Lead Management System
+# Customer Inquiry Automation | n8n
 
-An automated business workflow built using n8n, Google Sheets, and Gmail to simplify customer lead collection and communication.
+A self-hosted lead intake and email reconciliation prototype for small service businesses. It reduces manual data entry, acknowledges inquiries and helps operators investigate incomplete notifications.
 
-## Business Problem
+## Architecture
 
-Small businesses often spend valuable time manually recording customer inquiries, responding to emails, and notifying their teams about new leads.
+```mermaid
+flowchart TD
+ A[Quote request form] --> B[Generate inquiry ID]
+ B --> C[Look up ID in Google Sheets]
+ C --> D{ID exists?}
+ D -->|Yes| E[Stop]
+ D -->|No| F[Append inquiry with Pending statuses]
+ F --> G[Customer confirmation]
+ F --> H[Owner notification]
+ G --> I[Update customer status]
+ H --> J[Update owner status]
+ K[Automatic workflow failure] --> L[Global error handler]
+ L --> M[Gmail alert]
+ N[Manual recovery by inquiry ID] --> O[Check statuses and search sent mail]
+ O --> P{Exact subject, recipient and SENT label match?}
+ P -->|Yes| Q[Reconcile status and Gmail timestamp]
+ P -->|No| R[Manual review output]
+```
 
-This automation simplifies those repetitive tasks.
+## Workflows
 
-## Features
-
-- Customer inquiry and quotation request form
-- Automatic customer data storage in Google Sheets
-- Personalized customer confirmation emails
-- Instant business owner email notifications
-- Centralized customer lead management
-- Customizable workflow and email templates
-
-## How It Works
-
-1. A potential customer submits an inquiry form.
-2. Customer information is automatically saved in Google Sheets.
-3. The customer receives a personalized confirmation email.
-4. The business owner receives a notification containing the inquiry details.
-
-## Technology Stack
-
-- n8n — Workflow automation
-- Docker — Local environment
-- Google Sheets API — Customer data management
-- Gmail API — Automated email communication
-- JSON — Portable workflow configuration
-
-## Potential Business Applications
-
-- Cleaning companies
-- Real estate agencies
-- Landscaping businesses
-- Marketing agencies
-- Consulting firms
-- Home repair services
-- Small businesses receiving customer inquiries
+| File | Purpose |
+|---|---|
+| `workflows/customer-inquiry-automation.json` | Nine-node form intake, lead storage and notifications |
+| `workflows/customer-inquiry-recovery.json` | Twenty-node manual recovery; skips completed statuses and verifies sent messages before updating rows |
+| `workflows/global-error-handler.json` | Two-node error trigger and email alert |
 
 ## Installation
 
-1. Install and launch n8n.
-2. Download the workflow JSON file from this repository.
-3. Import the JSON file into n8n.
-4. Configure your Google Sheets and Gmail credentials.
-5. Select your customer management spreadsheet.
-6. Configure the business owner's email address.
-7. Test the workflow before publishing.
+1. Use a self-hosted n8n instance (developed with n8n 3.7.4), Google Sheets and Gmail OAuth credentials. Use a test mailbox and sheet first.
+2. Create a spreadsheet with a tab named `Inquiries_v2`. Paste the following tab-separated header row into A1:
 
-## Business Benefits
+```tsv
+Inquiry Id	Customer name	Email address	Service Required	Budget(CAD)	Message	Customer Email Status	Owner Email Status	Customer Email Sent At	Owner Email Sent At
+```
 
-- Reduce repetitive administrative work.
-- Improve customer response times.
-- Organize customer inquiries automatically.
-- Reduce the risk of overlooking potential leads.
-- Improve customer communication.
+3. Import each JSON through the n8n workflow editor. All templates are inactive. Select your own credentials in every Gmail and Google Sheets node. Replace `YOUR_SPREADSHEET_ID` in every Sheets node and select the tab; verify manual column mappings after selection.
+4. Replace `owner@example.com` in the primary owner notification, recovery owner search, recovery owner validation and global error alert. Use the same owner address for the first three; keep the validation address lowercase. Use the same sending mailbox for primary and recovery workflows. Adjust `America/Regina` if needed.
+5. Save the error handler, then select it in the primary workflow's Settings > Error workflow. The original instance-specific link was removed. Test automatic error handling with a separate scheduled failure workflow; manual executions do not trigger the error workflow in the same way.
+6. Test the primary form using its test URL. Verify one new row, both emails, and both status updates. Publish only after testing and securing the endpoint. Do not expose the editor publicly.
+7. To reconcile a record, set `YOUR_INQUIRY_ID` in Recovery Input to an existing ID and manually execute the recovery workflow. Inspect any Manual Review Required outputs; no emails are resent automatically.
 
-## Project Status
+## Development and validation
 
-Functional prototype tested locally. Production hosting, security configuration, and client-specific customization are required before commercial deployment.
+The original configured workflows were tested by the project author with fresh form submissions, Gmail notifications, status tracking, simulated partial failures, missing and invalid inquiries, repeated recovery, forced owner verification failure and a customer timestamp regression test. The latter verified that the owner timestamp remained unchanged. The public templates have been statically checked for JSON validity and preserved connections, but have not been imported or executed after sanitization.
 
-## About the Developer
+## Limitations and operational safeguards
 
-Developed by Madhav Bhardwaj.
+- Inquiry IDs use the n8n execution ID; separate submissions or replays can generate new IDs. This is not full submission deduplication or exactly-once processing. Use a durable idempotency key and atomic unique constraint for production.
+- Sheets lookups may return only the first matching row; configure return-all-matches where supported and enforce unique IDs before recovery. Concurrent operations are not protected by locks or transactions.
+- Gmail searches examine one candidate; a mismatch or absent result requires manual review. Older emails without inquiry IDs may not match. Manual review outputs are visible in n8n, not persisted or sent as alerts.
+- Sent indicates a successful send operation or verified sent-mail evidence, not recipient delivery. Primary timestamps record status update time; recovery timestamps use Gmail internalDate. A failure can prevent downstream branches from running.
+- The error handler uses Gmail too, so a Gmail outage or credential failure may prevent alerts. Use an independent monitoring channel for production.
+- Public forms require abuse prevention, access controls where appropriate, privacy safeguards, execution-data retention policies and durable HTTPS hosting. Review spreadsheet formula injection risks and validate untrusted inputs before production use.
+- This is a portfolio prototype, not a production SLA or security certification. No additional software spending was required for the local development setup; hosting and service costs may apply.
 
-Interested in business process automation, workflow integration, and developing practical solutions for small businesses.
+## Public template privacy
 
-Available for inquiries about customized business automation projects through GitHub.
-## Project Demonstration
-
-## Project Demonstration
-
-### 1. Automation Workflow
-![Workflow](screenshots/workflow.png)
-
-### 2. Customer Inquiry Form
-![Customer Form](screenshots/form.png)
-
-### 3. Automated Customer Database
-![Google Sheets](screenshots/Customer_lead_sheet.png)
-
-### 4. Customer Confirmation Email
-![Customer Confirmation](screenshots/confirmation%20email.png)
-
-### 5. Business Owner Notification
-![Owner Notification](screenshots/lead%20email%20.png)
+Private spreadsheet identifiers and cached URLs, credential references, owner email, recovery test ID, workflow/instance metadata and original webhook identifiers were removed or replaced. Webhook identifiers were regenerated. Node IDs and workflow logic were retained. Configure your own resources before use. Never commit credential exports, customer records, database backups or unredacted screenshots.

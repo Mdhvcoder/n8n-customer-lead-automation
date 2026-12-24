@@ -1,0 +1,1027 @@
+{
+  "name": "Customer Inquiry Recovery",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "0534ff77-fc57-4b19-8164-c68759caaa7c",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "995506db-fbbb-44dc-95a4-a802ff3c8f47",
+              "name": "inquiry_id",
+              "value": "YOUR_INQUIRY_ID",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "70a8f9e8-91bb-4cf3-b250-084707d0e332",
+      "name": "Recovery Input"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inquiries_v2",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Inquiry Id",
+              "lookupValue": "={{ $json.inquiry_id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        448,
+        0
+      ],
+      "id": "bca6c7e0-597a-4813-88ef-8aa35ce50ea7",
+      "name": "Find Original Inquiry",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6caa7854-1750-4812-9d16-d4fbfcf6f7f4",
+              "leftValue": "={{ $('Find Original Inquiry').all().length === 1 && $json['Inquiry Id'] === $('Recovery Input').first().json.inquiry_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        672,
+        0
+      ],
+      "id": "3693e9b5-133c-4320-92cc-bbe4c04bd944",
+      "name": "Validate Original Inquiry"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d0dbb78d-82b1-40d4-8b0b-0bd024f33f29",
+              "leftValue": "={{ $json['Customer Email Status'] || '' }}",
+              "rightValue": "Sent",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "42cd9173-88d8-4f3f-8259-eac1f9d895b9",
+      "name": "Check Customer Recovery Status"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "ccea9e25-f3e3-4222-8e67-bec59860d485",
+              "leftValue": "={{ $json['Owner Email Status'] || '' }}",
+              "rightValue": "Sent",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        848,
+        -320
+      ],
+      "id": "be9da66c-2f52-4f96-8af3-30e9d0c328bc",
+      "name": "Check Owner Recovery Status"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 1,
+        "filters": {
+          "q": "={{ 'in:sent subject:\"Thank you for your inquiry\" subject:\"' + $json['Inquiry Id'] + '\" to:\"' + $json['Email address'] + '\"' }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1152,
+        -80
+      ],
+      "id": "163382b5-0916-4416-ba8a-ffb51c986e5e",
+      "name": "Find Sent Customer Confirmation",
+      "webhookId": "6e829486-9c25-4404-a64d-981248409e9c",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 1,
+        "filters": {
+          "q": "={{ 'in:sent subject:\"New Customer Lead\" subject:\"' + $json['Inquiry Id'] + '\" to:owner@example.com' }}"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1152,
+        -304
+      ],
+      "id": "6ac82c46-34bc-43c0-844d-0c5eba262e79",
+      "name": "Find Sent Owner Notification",
+      "webhookId": "ec8e9aae-4ac3-4858-9250-7a0a620305c3",
+      "alwaysOutputData": true,
+      "retryOnFail": true,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "d5436013-6019-4884-80e8-4cc1eaa23d77",
+              "leftValue": "={{ $json.id || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1376,
+        -304
+      ],
+      "id": "2e1a81b4-8790-4160-993c-2f1aefd0465e",
+      "name": "Owner Notification Found?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a9de2b31-6692-4d27-a663-282c6ec6204a",
+              "leftValue": "={{ $json.id || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1376,
+        -80
+      ],
+      "id": "6ba4ec16-b4ff-450a-bc77-854fe03e19eb",
+      "name": "Customer Confirmation Found?"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c179620f-605d-4bc6-a492-5811660cb5b0",
+              "name": "inquiry_id",
+              "value": "={{ $('Recovery Input').first().json.inquiry_id }}",
+              "type": "string"
+            },
+            {
+              "id": "1ea74ef2-cb2f-4c82-9bb3-6178c6e52620",
+              "name": "email_type",
+              "value": "Owner Notification",
+              "type": "string"
+            },
+            {
+              "id": "985e3f07-9821-4f6d-aa0e-eed89e21e197",
+              "name": "recovery_status",
+              "value": "Manual Review Required",
+              "type": "string"
+            },
+            {
+              "id": "2d568068-0fd0-4cab-8060-9cfae46b62d7",
+              "name": "reason",
+              "value": "No matching email found in Gmail",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1680,
+        -288
+      ],
+      "id": "995fef1e-29bd-4dba-9a2e-801d57602014",
+      "name": "Owner Email Manual Review"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6485f989-f7f7-4606-b288-8a1b381a5120",
+              "name": "inquiry_id",
+              "value": "={{ $('Recovery Input').first().json.inquiry_id }}",
+              "type": "string"
+            },
+            {
+              "id": "9b622f7a-b839-4c86-94b8-8d16fd38e9c9",
+              "name": "email_type",
+              "value": "Customer Confirmation",
+              "type": "string"
+            },
+            {
+              "id": "cabf42f5-3563-44e9-9b0f-99ec7d0e8341",
+              "name": "recovery_status",
+              "value": "Manual Review Required",
+              "type": "string"
+            },
+            {
+              "id": "9fc9af53-d36a-462c-88cb-d3f6cbde0b13",
+              "name": "reason",
+              "value": "No matching email found in Gmail",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1632,
+        144
+      ],
+      "id": "62069800-7979-4cb0-9757-06cf3692b616",
+      "name": "Customer Email Manual Review"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1648,
+        -496
+      ],
+      "id": "3c959178-0042-4239-9e2d-b2da80c83b6f",
+      "name": "Verify Owner Notification",
+      "webhookId": "ea16982c-52f5-41a7-a424-9e86cd055b29"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ $json.id }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        1648,
+        -96
+      ],
+      "id": "2e72804c-711c-4ce7-b3ec-c1b514ece27d",
+      "name": "Verify Customer Confirmation",
+      "webhookId": "8f8f075e-800b-4d40-bb90-91692c305ee4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "8c11302a-ec3c-4983-a5bf-1a62804a9cbc",
+              "leftValue": "={{ $json.Subject === ('New Customer Lead - ' + $('Find Original Inquiry').first().json['Customer name'] + ' [' + $('Recovery Input').first().json.inquiry_id + ']') && $json.To?.trim().toLowerCase() === 'owner@example.com' && $json.labels?.some(label => label.id === 'SENT') === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1872,
+        -496
+      ],
+      "id": "06d8b181-c6b2-425a-bf32-d68274362297",
+      "name": "Validate Owner Email Match"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4d8fbfcc-f935-4be2-8c65-15b303ea6a34",
+              "leftValue": "={{ $json.Subject === ('Thank you for your inquiry, ' + $('Find Original Inquiry').first().json['Customer name'] + '! [' + $('Recovery Input').first().json.inquiry_id + ']') && $json.To?.trim().toLowerCase() === $('Find Original Inquiry').first().json['Email address'].trim().toLowerCase() && $json.labels?.some(label => label.id === 'SENT') === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1872,
+        -96
+      ],
+      "id": "83e6f4e9-09c7-4b58-8a8c-4f63ad5207ed",
+      "name": "Validate Customer Email Match"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inquiries_v2",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Inquiry Id": "={{ $('Recovery Input').first().json.inquiry_id }}",
+            "Owner Email Status": "Sent",
+            "Owner Email Sent At": "={{ DateTime.fromMillis(Number($json.internalDate)).setZone('America/Regina').toISO() }}"
+          },
+          "matchingColumns": [
+            "Inquiry Id"
+          ],
+          "schema": [
+            {
+              "id": "Inquiry Id",
+              "displayName": "Inquiry Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer name",
+              "displayName": "Customer name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email address",
+              "displayName": "Email address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Service Required",
+              "displayName": "Service Required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget(CAD)",
+              "displayName": "Budget(CAD)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Email Status",
+              "displayName": "Customer Email Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Owner Email Status",
+              "displayName": "Owner Email Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Email Sent At",
+              "displayName": "Customer Email Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Owner Email Sent At",
+              "displayName": "Owner Email Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2096,
+        -592
+      ],
+      "id": "41d39313-9665-4284-a652-f8e772026269",
+      "name": "Reconcile Owner Status"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Inquiries_v2",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Inquiry Id": "={{ $('Recovery Input').first().json.inquiry_id }}",
+            "Customer Email Status": "Sent",
+            "Customer Email Sent At": "={{ DateTime.fromMillis(Number($json.internalDate)).setZone('America/Regina').toISO() }}"
+          },
+          "matchingColumns": [
+            "Inquiry Id"
+          ],
+          "schema": [
+            {
+              "id": "Inquiry Id",
+              "displayName": "Inquiry Id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer name",
+              "displayName": "Customer name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email address",
+              "displayName": "Email address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Service Required",
+              "displayName": "Service Required",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Budget(CAD)",
+              "displayName": "Budget(CAD)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Email Status",
+              "displayName": "Customer Email Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Owner Email Status",
+              "displayName": "Owner Email Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Customer Email Sent At",
+              "displayName": "Customer Email Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Owner Email Sent At",
+              "displayName": "Owner Email Sent At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2096,
+        -208
+      ],
+      "id": "44fe6a16-a745-478a-9e60-190982f681e0",
+      "name": "Reconcile Customer Status"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5ee1ec7a-5b68-4831-a0a5-fe433b190df1",
+              "name": "inquiry_id",
+              "value": "={{ $('Recovery Input').first().json.inquiry_id }}",
+              "type": "string"
+            },
+            {
+              "id": "64a035ba-41c0-4ea1-a4bf-c0f5f5b23814",
+              "name": "email_type",
+              "value": "Owner Notification",
+              "type": "string"
+            },
+            {
+              "id": "65bd3328-8f2a-4530-98db-90bea066fb66",
+              "name": "recovery_status",
+              "value": "Manual Review Required",
+              "type": "string"
+            },
+            {
+              "id": "3314264e-9575-43af-a03e-0ff905778f8f",
+              "name": "reason",
+              "value": "Email verification failed",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2096,
+        -400
+      ],
+      "id": "ad3a4e58-acce-454d-b14a-1c839a72a61b",
+      "name": "Owner Email Match Failed"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "be45a85f-8543-4e3b-8b27-0bc76c40c07a",
+              "name": "inquiry_id",
+              "value": "={{ $('Recovery Input').first().json.inquiry_id }}",
+              "type": "string"
+            },
+            {
+              "id": "87779a7b-496a-4129-8ab4-20156eb1f774",
+              "name": "email_type",
+              "value": "Customer Confirmation",
+              "type": "string"
+            },
+            {
+              "id": "1e8d9034-581e-4eb3-9a1f-1bc714989a8b",
+              "name": "recovery_status",
+              "value": "Manual Review Required",
+              "type": "string"
+            },
+            {
+              "id": "f2bfc2be-f715-4369-8381-2b56cd4da37c",
+              "name": "reason",
+              "value": "Email verification failed",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2096,
+        32
+      ],
+      "id": "1b4ed5be-028c-465f-8cd7-115f94e6b8ce",
+      "name": "Customer Email Match Failed"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Recovery Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recovery Input": {
+      "main": [
+        [
+          {
+            "node": "Find Original Inquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Original Inquiry": {
+      "main": [
+        [
+          {
+            "node": "Validate Original Inquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Original Inquiry": {
+      "main": [
+        [
+          {
+            "node": "Check Customer Recovery Status",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Owner Recovery Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Customer Recovery Status": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Find Sent Customer Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Owner Recovery Status": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Find Sent Owner Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Sent Owner Notification": {
+      "main": [
+        [
+          {
+            "node": "Owner Notification Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Sent Customer Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Customer Confirmation Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner Notification Found?": {
+      "main": [
+        [
+          {
+            "node": "Verify Owner Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Owner Email Manual Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Confirmation Found?": {
+      "main": [
+        [
+          {
+            "node": "Verify Customer Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Customer Email Manual Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Owner Notification": {
+      "main": [
+        [
+          {
+            "node": "Validate Owner Email Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify Customer Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Validate Customer Email Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Owner Email Match": {
+      "main": [
+        [
+          {
+            "node": "Reconcile Owner Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Owner Email Match Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Customer Email Match": {
+      "main": [
+        [
+          {
+            "node": "Reconcile Customer Status",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Customer Email Match Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

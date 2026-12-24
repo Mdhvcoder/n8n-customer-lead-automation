@@ -1,0 +1,54 @@
+{
+  "name": "Global Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "82434691-0c85-43b0-ba5e-731f052771b9",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "sendTo": "owner@example.com",
+        "subject": "= 🚨 Automation Failed: {{ $json.workflow.name }}",
+        "message": "= <h2 style=\"color:#dc2626;\">🚨 Automation Failure Alert</h2>  <p>Your business automation has encountered an error.</p>  <hr>  <p><b>Workflow:</b> {{ $json.workflow.name }}</p>  <p><b>Status:</b> Failed</p>  <p><b>Failed Node:</b> {{ $json.execution?.lastNodeExecuted || 'Unknown' }}</p>  <p><b>Execution ID:</b> {{ $json.execution?.id || 'Unavailable' }}</p>  <p><b>Error Message:</b> {{ $json.execution?.error?.message || $json.trigger?.error?.message || 'Unknown error' }}</p>  <p><b>Date and Time:</b> {{ $now.setZone('America/Regina').toFormat('dd MMM yyyy, hh:mm a') }}</p>  <p><b>Execution URL:</b> {{ $json.execution?.url || 'Check n8n dashboard' }}</p>  <hr>  <p>Please investigate and resolve this issue.</p>  <p><i>Automated notification from Global Error Handler.</i></p>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        224,
+        0
+      ],
+      "id": "4f0a8c43-cfff-432d-8471-73a685041630",
+      "name": "Send a message",
+      "webhookId": "5c37a43b-bf12-40e4-b597-05097dad72a0"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}
